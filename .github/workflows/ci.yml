@@ -24,7 +24,8 @@ jobs:
         run: make test
 
       - name: Regenerate the description
-        run: make spec
+        run: |
+          SPEC_VERSION="$(sed -n 's/^  version: //p' openapi.gen.yaml | head -n1)" make spec
 
       - name: Validate the description
         run: make validate

@@ -4,6 +4,7 @@ import argparse
 import collections
 import datetime
 import json
+import os
 import re
 import sys
 from importlib.metadata import version
@@ -240,8 +241,10 @@ def build(records):
         "info": {
             "title": "Software Heritage Web API",
             # CalVer: the description is regenerated as upstream moves, and the
-            # swh.web release it came from is recorded alongside it.
-            "version": datetime.date.today().isoformat().replace("-", "."),
+            # swh.web release it came from is recorded alongside it. SPEC_VERSION
+            # pins the date so CI can regenerate and compare byte for byte.
+            "version": os.environ.get("SPEC_VERSION")
+            or datetime.date.today().isoformat().replace("-", "."),
             "x-swh-web-version": version("swh.web"),
             "description": (
                 "Unofficial OpenAPI description of the Software Heritage Web API, "

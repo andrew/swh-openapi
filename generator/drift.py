@@ -14,10 +14,14 @@ import urllib.request
 import yaml
 
 INDEX_URL = "https://archive.softwareheritage.org/api/1/"
+# The archive answers 403 to urllib's default User-Agent.
+USER_AGENT = "swh-openapi (+https://github.com/git-pkgs/swh-openapi)"
 
 
 def live_routes(url):
-    request = urllib.request.Request(url, headers={"Accept": "application/json"})
+    request = urllib.request.Request(
+        url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
+    )
     with urllib.request.urlopen(request, timeout=30) as response:
         index = json.load(response)
     return {
