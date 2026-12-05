@@ -32,6 +32,9 @@ jobs:
           make image SWH_WEB_VERSION="$SWH_WEB_VERSION"
           make spec SWH_WEB_VERSION="$SWH_WEB_VERSION"
           make validate SWH_WEB_VERSION="$SWH_WEB_VERSION"
+          # ci regenerates with these defaults, so they move with the spec.
+          sed -i "s/^SWH_WEB_VERSION ?= .*/SWH_WEB_VERSION ?= $SWH_WEB_VERSION/" Makefile
+          sed -i "s/^ARG SWH_WEB_VERSION=.*/ARG SWH_WEB_VERSION=$SWH_WEB_VERSION/" Dockerfile
 
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
@@ -56,3 +59,28 @@ jobs:
           persist-credentials: false
       - run: make image
       - run: make drift
+
+  report:
+    needs: [swh-web, drift]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          TITLE: ${{ github.workflow }} workflow is failing
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq '.[] | select(.title == env.TITLE) | .number' | head -n1)
+          if [ "$FAILED" != true ]; then
+            if [ -n "$issue" ]; then gh issue close "$issue" --comment "Passing again: $RUN_URL"; fi
+          elif [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --body "Scheduled run failed: $RUN_URL"
+          fi
