@@ -4,7 +4,7 @@ IMAGE ?= swh-openapi-gen
 # a JavaScript toolchain, so generation does not run natively on other hosts.
 PLATFORM ?= linux/amd64
 RUN = docker run --rm --platform $(PLATFORM) -v "$(CURDIR):/gen" $(IMAGE)
-GENERATE = -e DJANGO_SETTINGS_MODULE=settings -e PYTHONPATH=/gen/generator
+GENERATE = -e DJANGO_SETTINGS_MODULE=settings -e PYTHONPATH=/gen/generator -e SPEC_VERSION
 
 .PHONY: all image spec generate overlay validate test drift clean
 
